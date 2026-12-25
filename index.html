@@ -100,7 +100,8 @@
         <select id="sortOrder"
           class="w-32 sm:w-36 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand">
           <option value="AZ">Sort: A to Z</option>
-          <option value="ZA">Sort: Z to A</option>\n          <option value="NEW">Newly Added</option>
+          <option value="ZA">Sort: Z to A</option>
+          <option value="NEW">Newly Added</option>
         </select>
         <span id="itemCount" class="text-xs font-semibold text-slate-500 whitespace-nowrap pl-1">0 items</span>
       </div>
@@ -1206,10 +1207,13 @@
       renderAdminAreas();
       document.getElementById('prodAreaSelect').value = currentArea;
       document.getElementById('prodNameInput').value = '';
-      document.getElementById('prodCatInput').value = '';\n      document.getElementById('prodBrandInput').value = '';\n      document.getElementById('prodStockStatusInput').value = 'IN STOCK';
+      document.getElementById('prodCatInput').value = '';
+      document.getElementById('prodBrandInput').value = '';
+      document.getElementById('prodStockStatusInput').value = 'IN STOCK';
       document.getElementById('prodMrpInput').value = '';
       document.getElementById('prodPackInput').value = '';
-      document.getElementById('prodDescInput').value = '';\n      document.getElementById('prodDefaultUnitInput').innerHTML = '<option value="0">First Unit</option>';
+      document.getElementById('prodDescInput').value = '';
+      document.getElementById('prodDefaultUnitInput').innerHTML = '<option value="0">First Unit</option>';
       document.getElementById('prodImgUrlInput').value = '';
       document.getElementById('prodImgFiles').value = '';
       currentAdminImages = [];
@@ -1233,7 +1237,9 @@
       renderAdminAreas();
       document.getElementById('prodAreaSelect').value = currentArea;
       document.getElementById('prodNameInput').value = p.name;
-      document.getElementById('prodCatInput').value = p.category || '';\n      document.getElementById('prodBrandInput').value = p.brand || '';\n      document.getElementById('prodStockStatusInput').value = p.stockStatus || 'IN STOCK';
+      document.getElementById('prodCatInput').value = p.category || '';
+      document.getElementById('prodBrandInput').value = p.brand || '';
+      document.getElementById('prodStockStatusInput').value = p.stockStatus || 'IN STOCK';
       document.getElementById('prodMrpInput').value = p.mrp || '';
       document.getElementById('prodPackInput').value = p.packInfo || '';
       document.getElementById('prodDescInput').value = p.description || '';
@@ -1389,7 +1395,10 @@
           ID: p.id,
           Area: currentArea,
           Name: p.name,
-          Brand: p.brand || '',\n          StockStatus: p.stockStatus || 'IN STOCK',\n          DefaultUnitIndex: p.defaultUnitIndex || 0,\n          Category: p.category || 'General',
+          Brand: p.brand || '',
+          StockStatus: p.stockStatus || 'IN STOCK',
+          DefaultUnitIndex: p.defaultUnitIndex || 0,
+          Category: p.category || 'General',
           MRP: p.mrp || '',
           PackInfo: p.packInfo || '',
           Description: safeCell(p.description),
@@ -1459,7 +1468,9 @@
             const name = String(row.Name || row.name || row['Product Name'] || '').trim();
             if (!name) return;
 
-            const category = String(row.Category || row.category || 'General').trim() || 'General';\n            const brand = String(row.Brand || row.brand || '').trim();\n            const stockStatus = String(row.StockStatus || row.stockStatus || 'IN STOCK').trim().toUpperCase();
+            const category = String(row.Category || row.category || 'General').trim() || 'General';
+            const brand = String(row.Brand || row.brand || '').trim();
+            const stockStatus = String(row.StockStatus || row.stockStatus || 'IN STOCK').trim().toUpperCase();
             const mrp = String(row.MRP || row.mrp || '').trim();
             const packInfo = String(row.PackInfo || row.packInfo || row['Pack Info'] || '').trim();
             const description = String(row.Description || row.description || '').trim();
@@ -1590,7 +1601,9 @@
 
       // Search & Filters
       document.getElementById('searchInput').addEventListener('input', renderCatalog);
-      document.getElementById('categoryFilter').addEventListener('change', renderCatalog);\n      document.getElementById('brandFilter').addEventListener('change', renderCatalog);\n      document.getElementById('stockFilter').addEventListener('change', renderCatalog);
+      document.getElementById('categoryFilter').addEventListener('change', renderCatalog);
+      document.getElementById('brandFilter').addEventListener('change', renderCatalog);
+      document.getElementById('stockFilter').addEventListener('change', renderCatalog);
       document.getElementById('sortOrder').addEventListener('change', renderCatalog);
       document.getElementById('adminSearchInput').addEventListener('input', renderAdminProducts);
 
@@ -1740,7 +1753,8 @@
       document.getElementById('openAddProductBtn').addEventListener('click', openAddProductModal);
       document.getElementById('closeProductModalBtn').addEventListener('click', () => document.getElementById('productModal').classList.add('hidden'));
       document.getElementById('cancelProductModalBtn').addEventListener('click', () => document.getElementById('productModal').classList.add('hidden'));
-      document.getElementById('addUnitRowBtn').addEventListener('click', () => { addUnitRow('', ''); refreshDefaultUnitOptions(document.getElementById('prodDefaultUnitInput').value); });\n      document.getElementById('unitRowsContainer').addEventListener('input', (e) => { if (e.target.classList.contains('unit-name-input')) refreshDefaultUnitOptions(document.getElementById('prodDefaultUnitInput').value); });
+      document.getElementById('addUnitRowBtn').addEventListener('click', () => { addUnitRow('', ''); refreshDefaultUnitOptions(document.getElementById('prodDefaultUnitInput').value); });
+      document.getElementById('unitRowsContainer').addEventListener('input', (e) => { if (e.target.classList.contains('unit-name-input')) refreshDefaultUnitOptions(document.getElementById('prodDefaultUnitInput').value); });
       document.getElementById('saveProductBtn').addEventListener('click', saveProductFromModal);
 
       document.getElementById('prodImgFiles').addEventListener('change', (e) => {
