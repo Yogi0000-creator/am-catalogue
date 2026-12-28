@@ -183,6 +183,15 @@
       </div>
       <p class="text-[11px] text-slate-500 mt-2">Selected area: <strong id="settingsAreaLabel">Default</strong>. Each area can have its own WhatsApp number.</p>
       <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap gap-2 items-center justify-between">
+        <div class="w-full grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">
+          <div class="sm:col-span-1">
+            <label for="dataCompanyFilter" class="block text-xs font-semibold text-slate-600 mb-1">Company Wise Filter (Export / Import)</label>
+            <select id="dataCompanyFilter" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="ALL">All Companies</option>
+            </select>
+          </div>
+          <p class="sm:col-span-2 self-end text-[11px] text-slate-500">Select one company to export/import only that company. All Companies selects every company.</p>
+        </div>
         <div class="flex flex-wrap gap-2">
           <button id="exportExcelBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold border border-emerald-200">Export Excel (.xlsx)</button>
           <label class="px-3 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-green-800 text-xs font-semibold border border-green-200 cursor-pointer">
@@ -1145,6 +1154,7 @@
     }
 
     function renderAdminProducts() {
+      populateDataCompanyFilter();
       const q = document.getElementById('adminSearchInput').value.trim().toLowerCase();
       const sorted = [...products]
         .filter(p => p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q))
@@ -1384,8 +1394,30 @@
       });
     };
 
+    function getDataCompanyFilter() {
+      return document.getElementById('dataCompanyFilter')?.value || 'ALL';
+    }
+
+    function getProductsForDataCompany(list) {
+      const selectedCompany = getDataCompanyFilter();
+      return selectedCompany === 'ALL'
+        ? list
+        : list.filter(p => String(p.company || '').trim() === selectedCompany);
+    }
+
+    function populateDataCompanyFilter() {
+      const select = document.getElementById('dataCompanyFilter');
+      if (!select) return;
+      const previous = select.value || 'ALL';
+      const companies = [...new Set(products.map(p => String(p.company || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      select.innerHTML = '<option value="ALL">All Companies</option>' +
+        companies.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      select.value = companies.includes(previous) ? previous : 'ALL';
+    }
+
     function exportBackupJson() {
-      const payload = { settings, products };
+      const selectedProducts = getProductsForDataCompany(products);
+      const payload = { settings, products: selectedProducts };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1403,16 +1435,25 @@
       reader.onload = function (e) {
         try {
           const data = JSON.parse(e.target.result);
-          const nextProducts = Array.isArray(data) ? data : data.products;
+          let nextProducts = Array.isArray(data) ? data : data.products;
           if (!Array.isArray(nextProducts)) {
             showToast('Invalid JSON backup format.');
             return;
           }
+          nextProducts = getProductsForDataCompany(nextProducts);
+          if (!nextProducts.length) {
+            showToast('Selected company ke liye JSON me koi product nahi mila.');
+            return;
+          }
           showConfirm(
             'Restore JSON Backup',
-            `Restore ${nextProducts.length} products and overwrite current catalog?`,
+            `Restore ${nextProducts.length} products for selected company and overwrite current catalog?`,
             () => {
-              products = nextProducts.map(p => ({ ...p, images: getProductImages(p) }));
+              const restoredProducts = nextProducts.map(p => ({ ...p, images: getProductImages(p) }));
+              const selectedCompany = getDataCompanyFilter();
+              products = selectedCompany === 'ALL'
+                ? restoredProducts
+                : [...products.filter(p => String(p.company || '').trim() !== selectedCompany), ...restoredProducts];
               if (data.settings && typeof data.settings === 'object') {
                 settings = { ...DEFAULT_SETTINGS, ...data.settings, areaWhatsappNumbers: data.settings.areaWhatsappNumbers || {} };
                 saveSettings();
@@ -1438,7 +1479,7 @@
         return s.length > 32000 ? s.slice(0, 32000) : s;
       };
 
-      const rows = products.map(p => {
+      const rows = getProductsForDataCompany(products).map(p => {
         const unitsStr = (p.units || []).map(u => `${u.name}:${u.rate}`).join('; ');
         const imgs = getProductImages(p);
         return {
@@ -1446,6 +1487,7 @@
           Area: currentArea,
           Name: p.name,
           Brand: p.brand || '',
+          Company: p.company || '',
           StockStatus: p.stockStatus || 'IN STOCK',
           DefaultUnitIndex: p.defaultUnitIndex || 0,
           Category: p.category || 'General',
@@ -1476,7 +1518,7 @@
         }
       }
 
-      const headers = ['ID', 'Area', 'Name', 'Category', 'MRP', 'PackInfo', 'Description', 'Units', 'Image1', 'Image2', 'Image3', 'Image4', 'Image5'];
+      const headers = ['ID', 'Area', 'Name', 'Brand', 'Company', 'StockStatus', 'DefaultUnitIndex', 'Category', 'MRP', 'PackInfo', 'Description', 'Units', 'Image1', 'Image2', 'Image3', 'Image4', 'Image5'];
       const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const csvContent = [
         headers.join(','),
@@ -1520,6 +1562,9 @@
 
             const category = String(row.Category || row.category || 'General').trim() || 'General';
             const brand = String(row.Brand || row.brand || '').trim();
+            const company = String(row.Company || row.company || '').trim();
+            const selectedCompany = getDataCompanyFilter();
+            if (selectedCompany !== 'ALL' && company !== selectedCompany) return;
             const stockStatus = String(row.StockStatus || row.stockStatus || 'IN STOCK').trim().toUpperCase();
             const mrp = String(row.MRP || row.mrp || '').trim();
             const packInfo = String(row.PackInfo || row.packInfo || row['Pack Info'] || '').trim();
@@ -1553,6 +1598,7 @@
               id: String(row.ID || row.id || ('p_xl_' + Date.now() + '_' + idx)).trim(),
               name,
               brand,
+              company,
               category,
               stockStatus: ['IN STOCK','LOW STOCK','OUT OF STOCK'].includes(stockStatus) ? stockStatus : 'IN STOCK',
               defaultUnitIndex: Number(row.DefaultUnitIndex || row.defaultUnitIndex || 0),
